@@ -17,10 +17,14 @@ const SETTINGS = {
   // الجواب — بيتكتب حرف حرف. لو عايز سطر جديد اكتب \n
   LETTER: "مش عارف أبدأ منين، بس اللي متأكد منه إن السنة اللي فاتت كانت أحلى بوجودك.\nكل يوم معاك بيعدّي أخف وأحلى، وكل ضحكة منك بتفكرني إن الدنيا لسه بخير.\nودي هديتي ليك: كل اللي نفسي فيه السنة دي إننا نكون مع بعض.",
 
-  // تاريخ رأس السنة اللي العدّاد بيعد له (سنة-شهر-يوم T ساعة)
+  // تاريخ رأس السنة (بيظهر في شاشة كلمة السر)
   TARGET_DATE: "2027-01-01T00:00:00",
 
-  // السطر اللي فوق شجرة الكريسماس
+  // تاريخ البداية اللي العدّاد بيعد منه لفوق (سنة-شهر-يوم T ساعة)
+  START_DATE: "2024-12-03T00:00:00",
+
+  // عنوان سيكشن الشجرة (الكبير الدهبي) + السطر الصغير اللي تحته
+  TREE_TITLE: "زينة شجرتنا",
   TREE_LINE: "كل اللي يا رب السنة دي معانا",
 
   // الصور — حطّ صورك في مجلد images/ بنفس الأسماء دي أو غيّر الأسماء هنا
@@ -139,105 +143,213 @@ const SETTINGS = {
     }
   })();
 
-  /* ---------- 2ب) زينة الشجرة — صور دايرية معلّقة ---------- */
-  (function treeOrnaments() {
-    const g = document.getElementById("tree-ornaments");
-    if (!g) return;
+  /* ---------- 2ب) شجرة الكريسماس: صور معلّقة + لمبات + طاقية + هدية ---------- */
+  (function buildTree() {
+    const svg = document.getElementById("tree-svg");
+    const art = document.getElementById("tree-art");
+    if (!svg || !art) return;
 
     const NS = "http://www.w3.org/2000/svg";
     const XLINK = "http://www.w3.org/1999/xlink";
+    const defs = svg.querySelector("defs") || document.createElementNS(NS, "defs");
+    if (!defs.parentNode) svg.appendChild(defs);
 
-    // أماكن الكرات على الشجرة (نفس الأماكن التمانية)
-    const spots = [
-      [150, 116], [116, 172], [184, 172],
-      [96, 226], [150, 210], [204, 226],
-      [124, 254], [176, 254]
-    ];
-    const R = 15;        // نصف قطر الكرة
-    const THREAD = 14;   // طول الخيط الدهبي اللي معلّقها في الفرع
-    const heart = "M12 21 C4 15 0 11 0 6.5 C0 3 2.5 .5 5.5 .5 C8 .5 10.5 2 12 4.5 C13.5 2 16 .5 18.5 .5 C21.5 .5 24 3 24 6.5 C24 11 20 15 12 21 Z";
-
-    // الصور من SETTINGS.PHOTOS — لو عددهم أقل من ٨ نكرّرهم بالترتيب
-    const photos = (SETTINGS.PHOTOS || []).filter((p) => p && p.src);
-
-    const el = (tag, attrs) => {
+    let uid = 0;
+    const mk = (tag, attrs, parent) => {
       const n = document.createElementNS(NS, tag);
-      for (const k in attrs) n.setAttribute(k, attrs[k]);
+      if (attrs) for (const k in attrs) n.setAttribute(k, attrs[k]);
+      if (parent) parent.appendChild(n);
       return n;
     };
 
-    const defs = el("defs", {});
-    g.appendChild(defs);
+    const photos = (SETTINGS.PHOTOS || []).filter((p) => p && p.src);
+    let slot = 0;
+    const nextPhoto = () => (photos.length ? photos[slot++ % photos.length] : null);
+    const HEART = "M12 21 C4 15 0 11 0 6.5 C0 3 2.5 .5 5.5 .5 C8 .5 10.5 2 12 4.5 C13.5 2 16 .5 18.5 .5 C21.5 .5 24 3 24 6.5 C24 11 20 15 12 21 Z";
 
-    spots.forEach(([cx, cy], i) => {
-      const topY = cy - R - THREAD;   // نقطة التعليق في الفرع
-      const grp = el("g", { class: "orn-ball" });
-      grp.style.transformOrigin = cx + "px " + topY + "px";
-      grp.style.animationDelay = (i * 0.4).toFixed(2) + "s";
-      grp.style.animationDuration = (5.6 + (i % 4) * 0.6).toFixed(1) + "s";
+    /* الصورة: بتظهر لو الملف موجود، ولو مش موجود بيفضل البلاسهولدر الكريمي */
+    function putPhoto(x, y, w, h, photo, parent, circle) {
+      const id = "pc" + (++uid);
+      const cp = mk("clipPath", { id: id }, defs);
+      if (circle) mk("circle", { cx: x + w / 2, cy: y + h / 2, r: Math.min(w, h) / 2 }, cp);
+      else mk("rect", { x: x, y: y, width: w, height: h, rx: 1.6 }, cp);
+      const img = mk("image", {
+        x: x, y: y, width: w, height: h,
+        preserveAspectRatio: "xMidYMid slice",
+        "clip-path": "url(#" + id + ")"
+      }, parent);
+      img.setAttribute("href", photo.src);
+      img.setAttributeNS(XLINK, "xlink:href", photo.src);
+      img.addEventListener("error", () => img.remove());
+      return img;
+    }
 
-      const photo = photos.length ? photos[i % photos.length] : null;
-      if (photo && photo.caption) {
-        const t = document.createElementNS(NS, "title");
-        t.textContent = photo.caption;
-        grp.appendChild(t);
+    /* برواز بولارويد معلّق بخيط دهبي */
+    function hangFrame(cx, cy, w, h, rot, ax, ay, delay) {
+      const sway = mk("g", { class: "sway" }, art);
+      sway.style.transformOrigin = ax + "px " + ay + "px";
+      sway.style.animationDelay = delay + "s";
+
+      mk("line", { x1: ax, y1: ay, x2: cx, y2: cy - h / 2, stroke: "#D9B45E", "stroke-width": "1.1", "stroke-linecap": "round" }, sway);
+      mk("circle", { cx: ax, cy: ay, r: 1.8, fill: "#EBCE86" }, sway);
+
+      const g = mk("g", { transform: "rotate(" + rot + " " + cx + " " + cy + ")", filter: "url(#ornShadow)" }, sway);
+      mk("rect", { x: cx - w / 2, y: cy - h / 2, width: w, height: h, rx: 3.2, fill: "#FFFDF7", stroke: "#E7D7B6", "stroke-width": "0.9" }, g);
+      mk("rect", { x: cx - w / 2 + 1.8, y: cy - h / 2 + 1.8, width: w - 3.6, height: h - 3.6, rx: 2, fill: "none", stroke: "#C9A63E", "stroke-width": "0.6", opacity: "0.8" }, g);
+
+      const px = cx - w / 2 + 3.2, py = cy - h / 2 + 3.2;
+      const pw = w - 6.4, ph = h - 6.4 - Math.max(5, h * 0.2);
+      mk("rect", { x: px, y: py, width: pw, height: ph, rx: 1.4, fill: "#F6E5CC" }, g);
+      const k = Math.min(pw, ph) / 28;
+      mk("path", { d: HEART, fill: "#B3253D", transform: "translate(" + (px + pw / 2 - 12 * k).toFixed(2) + "," + (py + ph / 2 - 10.5 * k).toFixed(2) + ") scale(" + k.toFixed(3) + ")" }, g);
+      const photo = nextPhoto();
+      if (photo) putPhoto(px, py, pw, ph, photo, g, false);
+      /* زوايا دهبي صغيرة — شكل برواز مزخرف */
+      const ix = cx - w / 2 + 3.2, iy = cy - h / 2 + 3.2, iw = w - 6.4, ih = h - 6.4;
+      [[ix, iy], [ix + iw, iy], [ix, iy + ih], [ix + iw, iy + ih]].forEach((c) => {
+        mk("circle", { cx: c[0], cy: c[1], r: 0.9, fill: "#C9A63E", opacity: "0.9" }, g);
+      });
+      mk("circle", { cx: cx, cy: cy - h / 2 + 0.6, r: 1.4, fill: "#C9A63E" }, g);
+      return g;
+    }
+
+    /* كرة دايرية معلّقة */
+    function hangBall(cx, cy, r, ax, ay, delay) {
+      const sway = mk("g", { class: "sway" }, art);
+      sway.style.transformOrigin = ax + "px " + ay + "px";
+      sway.style.animationDelay = delay + "s";
+      mk("line", { x1: ax, y1: ay, x2: cx, y2: cy - r, stroke: "#D9B45E", "stroke-width": "1.1", "stroke-linecap": "round" }, sway);
+      mk("circle", { cx: ax, cy: ay, r: 1.8, fill: "#EBCE86" }, sway);
+      const g = mk("g", { filter: "url(#ornShadow)" }, sway);
+      mk("circle", { cx: cx, cy: cy, r: r, fill: "#F6E5CC", stroke: "#FFFDF7", "stroke-width": "2.4" }, g);
+      const k = (r * 1.15) / 26;
+      mk("path", { d: HEART, fill: "#B3253D", transform: "translate(" + (cx - 12 * k).toFixed(2) + "," + (cy - 10.5 * k).toFixed(2) + ") scale(" + k.toFixed(3) + ")" }, g);
+      const photo = nextPhoto();
+      if (photo) putPhoto(cx - r + 1.4, cy - r + 1.4, (r - 1.4) * 2, (r - 1.4) * 2, photo, g, true);
+      return g;
+    }
+
+    /* طبقة شجرة ناعمة (منفوخة) بحواف مدوّرة */
+    function tierPath(apexX, apexY, bottomY, hw) {
+      const left = apexX - hw, right = apexX + hw, h = bottomY - apexY;
+      const bumps = Math.max(3, Math.round((hw * 2) / 24));
+      const step = (right - left) / bumps;
+      const dip = Math.min(13, hw * 0.16);
+      let d = "M" + apexX + "," + apexY +
+        " C" + (apexX + hw * 0.58) + "," + (apexY + h * 0.16) + " " + (right + 1) + "," + (bottomY - h * 0.46) + " " + right + "," + bottomY;
+      for (let i = 1; i <= bumps; i++) {
+        const xPrev = right - step * (i - 1);
+        const x = right - step * i;
+        d += " Q" + ((xPrev + x) / 2).toFixed(1) + "," + (bottomY + dip) + " " + x.toFixed(1) + "," + bottomY;
       }
+      d += " C" + (left - 1) + "," + (bottomY - h * 0.46) + " " + (apexX - hw * 0.58) + "," + (apexY + h * 0.16) + " " + apexX + "," + apexY + " Z";
+      return d;
+    }
 
-      // الخيط الدهبي + الحلقة الصغيرة اللي فوق الكرة
-      grp.appendChild(el("line", {
-        x1: cx + (i % 2 ? 1.5 : -1.5), y1: topY, x2: cx, y2: cy - R + 1,
-        stroke: "#C9A63E", "stroke-width": "1", "stroke-linecap": "round"
-      }));
-      grp.appendChild(el("circle", { cx: cx, cy: cy - R, r: 1.5, fill: "#E4C878" }));
-
-      // الكرة: خلفية كريمي + إطار أبيض رفيع + ظل خفيف
-      const ball = el("g", { filter: "url(#ornShadow)" });
-      ball.appendChild(el("circle", {
-        cx: cx, cy: cy, r: R,
-        fill: "#F8F2E6", stroke: "#FFFFFF", "stroke-width": "1.6"
-      }));
-      // البلاسهولدر: قلب أحمر جوه دايرة كريمي (بيظهر لو مفيش صورة)
-      const h = el("path", { d: heart, fill: "#B3253D" });
-      h.setAttribute("transform", "translate(" + (cx - 8.4) + "," + (cy - 7) + ") scale(0.7)");
-      ball.appendChild(h);
-      grp.appendChild(ball);
-
-      // الصورة مقطوعة دايرة جوه الإطار الأبيض
-      if (photo) {
-        const r = R - 1.4;
-        const clipId = "ornClip" + i;
-        const cp = el("clipPath", { id: clipId });
-        cp.appendChild(el("circle", { cx: cx, cy: cy, r: r }));
-        defs.appendChild(cp);
-
-        const img = el("image", {
-          x: cx - r, y: cy - r, width: r * 2, height: r * 2,
-          preserveAspectRatio: "xMidYMid slice",
-          "clip-path": "url(#" + clipId + ")"
-        });
-        img.setAttribute("href", photo.src);
-        img.setAttributeNS(XLINK, "xlink:href", photo.src);
-        img.style.opacity = "0";
-        img.style.transition = "opacity .3s ease";
-
-        // الصورة تظهر بس لما تتحمّل فعلاً، وإلا القلب يفضل مكانها
-        const probe = new Image();
-        probe.onload = () => { img.style.opacity = "1"; };
-        probe.onerror = () => { img.remove(); };
-        probe.src = photo.src;
-        img.addEventListener("error", () => img.remove());
-
-        grp.appendChild(img);
-      }
-
-      g.appendChild(grp);
+    /* ---------- 1) الطبقات ---------- */
+    const tiers = [
+      { apexY: 60, bottomY: 150, hw: 50 },
+      { apexY: 106, bottomY: 210, hw: 76 },
+      { apexY: 158, bottomY: 270, hw: 100 },
+      { apexY: 212, bottomY: 326, hw: 118 }
+    ];
+    tiers.slice().reverse().forEach((t, ri) => {
+      const i = tiers.length - 1 - ri;
+      mk("path", { d: tierPath(150, t.apexY, t.bottomY, t.hw), fill: i % 2 ? "url(#green2)" : "url(#green1)" }, art);
     });
+
+    /* ---------- 2) سلسلة اللمبات ---------- */
+    const bulbColors = ["#F0473C", "#F7C948", "#59B45F", "#4E93E0"];
+    function lightString(x1, y1, cx, cy, x2, y2, n) {
+      const g = mk("g", { class: "lights" }, art);
+      mk("path", { d: "M" + x1 + "," + y1 + " Q" + cx + "," + cy + " " + x2 + "," + y2, fill: "none", stroke: "rgba(16,48,33,.55)", "stroke-width": "1" }, g);
+      for (let i = 0; i < n; i++) {
+        const t = (i + 0.5) / n, mt = 1 - t;
+        const x = mt * mt * x1 + 2 * mt * t * cx + t * t * x2;
+        const y = mt * mt * y1 + 2 * mt * t * cy + t * t * y2;
+        const c = bulbColors[i % bulbColors.length];
+        const b = mk("g", { class: "bulb" }, g);
+        b.style.animationDelay = (i * 0.27).toFixed(2) + "s";
+        mk("circle", { cx: x.toFixed(1), cy: y.toFixed(1), r: 7, fill: c, opacity: "0.18" }, b);
+        mk("circle", { cx: x.toFixed(1), cy: y.toFixed(1), r: 3.1, fill: c }, b);
+        mk("circle", { cx: (x - 0.9).toFixed(1), cy: (y - 1).toFixed(1), r: 0.9, fill: "#fff", opacity: "0.85" }, b);
+      }
+    }
+    lightString(104, 186, 150, 198, 196, 186, 6);
+    lightString(88, 248, 150, 264, 212, 248, 8);
+    lightString(74, 304, 150, 320, 226, 304, 9);
+
+    /* ---------- 3) الجزع والأصّيص ---------- */
+    mk("rect", { x: 141, y: 318, width: 18, height: 26, rx: 3, fill: "#7A4B2A" }, art);
+    const pot = mk("g", { filter: "url(#ornShadow)" }, art);
+    mk("path", { d: "M116,336 C116,372 129,388 150,388 C171,388 184,372 184,336 Z", fill: "url(#potG)" }, pot);
+    mk("ellipse", { cx: 150, cy: 336, rx: 34, ry: 8, fill: "#7E1620" }, pot);
+    mk("rect", { x: 117, y: 344, width: 66, height: 7, rx: 3.5, fill: "url(#ribbonG)", opacity: "0.95" }, pot);
+    mk("ellipse", { cx: 150, cy: 336, rx: 34, ry: 8, fill: "none", stroke: "url(#ribbonG)", "stroke-width": "4.2" }, pot);
+
+    /* ---------- 4) الصور المعلّقة على الشجرة ---------- */
+    hangFrame(126, 128, 29, 36, -7, 134, 98, 0);
+    hangFrame(180, 160, 28, 34, 6, 172, 132, 0.6);
+    hangFrame(150, 210, 36, 44, -3, 150, 178, 1.2);
+    hangFrame(99, 240, 29, 36, 5, 107, 210, 1.8);
+    hangFrame(205, 252, 28, 34, -6, 197, 222, 2.4);
+    hangFrame(150, 290, 31, 39, 4, 150, 258, 3);
+
+    /* ---------- 5) علبة الهدية المفتوحة ---------- */
+    const box = mk("g", { filter: "url(#ornShadow)" }, art);
+    /* الغطا المفتوح ورا العلبة */
+    const lid = mk("g", { transform: "rotate(-5 150 442)" }, box);
+    mk("rect", { x: 76, y: 428, width: 148, height: 22, rx: 8, fill: "#A81E2B" }, lid);
+    mk("rect", { x: 76, y: 428, width: 148, height: 5, rx: 2.5, fill: "#C93440" }, lid);
+    /* الورق الكريمي جوه */
+    mk("path", { d: "M78,456 C82,438 96,446 106,436 C116,446 130,434 142,440 C154,434 166,446 178,436 C190,446 204,438 218,456 Z", fill: "#FBF3E2" }, box);
+    mk("path", { d: "M94,456 C100,444 112,450 122,442 C134,450 150,444 160,448 C170,444 184,448 194,456 Z", fill: "#FFFDF7", opacity: "0.7" }, box);
+    /* جسم العلبة */
+    mk("rect", { x: 70, y: 448, width: 160, height: 60, rx: 10, fill: "url(#boxG)" }, box);
+    mk("rect", { x: 70, y: 494, width: 160, height: 14, rx: 8, fill: "#7E1420", opacity: "0.4" }, box);
+    /* الشريطة والعقدة */
+    mk("rect", { x: 141, y: 448, width: 18, height: 60, fill: "url(#ribbonG)" }, box);
+    mk("path", { d: "M150,447 C131,433 112,439 115,450 C118,461 139,457 150,447 Z", fill: "url(#ribbonG)" }, box);
+    mk("path", { d: "M150,447 C169,433 188,439 185,450 C182,461 161,457 150,447 Z", fill: "url(#ribbonG)" }, box);
+    mk("circle", { cx: 150, cy: 446, r: 5.2, fill: "#F2DE9F" }, box);
+    mk("circle", { cx: 150, cy: 446, r: 2.2, fill: "#D9BE72", opacity: "0.8" }, box);
+
+    /* صور معلّقة على العلبة */
+    hangFrame(97, 448, 34, 42, -7, 101, 430, 3.6);
+    hangBall(206, 450, 14, 203, 432, 4.2);
+
+    /* ---------- 6) طاقية بابا نويل ---------- */
+    const hat = mk("g", { filter: "url(#ornShadow)" }, art);
+    mk("path", { d: "M116,62 C116,36 129,15 148,10 C161,6 172,12 178,25 C163,31 152,45 155,62 Z", fill: "url(#boxG)" }, hat);
+    mk("path", { d: "M116,62 C116,36 129,15 148,10 C152,9 156,9 160,10 C144,19 137,40 137,62 Z", fill: "#ffffff", opacity: "0.17" }, hat);
+    mk("path", { d: "M148,10 C156,8 166,9 172,14 C160,20 152,26 145,34 C150,24 152,16 148,10 Z", fill: "#ffffff", opacity: "0.1" }, hat);
+    mk("rect", { x: 108, y: 56, width: 52, height: 15, rx: 7.5, fill: "#FFFDF7", transform: "rotate(-3 134 63)" }, hat);
+    mk("circle", { cx: 181, cy: 26, r: 8, fill: "#FFFDF7" }, hat);
+    mk("circle", { cx: 178, cy: 23, r: 2.6, fill: "#E4DCCE", opacity: "0.9" }, hat);
+  })();
+
+  /* ---------- 2ج) نجوم صغيرة بتلمع في خلفية الشجرة ---------- */
+  (function treeStars() {
+    const box = document.getElementById("tree-stars");
+    if (!box) return;
+    for (let i = 0; i < 22; i++) {
+      const st = document.createElement("i");
+      const size = 1 + Math.random() * 2.2;
+      st.style.width = size.toFixed(1) + "px";
+      st.style.height = size.toFixed(1) + "px";
+      st.style.left = (Math.random() * 100).toFixed(2) + "%";
+      st.style.top = (Math.random() * 100).toFixed(2) + "%";
+      st.style.animationDelay = (-Math.random() * 4).toFixed(2) + "s";
+      st.style.animationDuration = (2.6 + Math.random() * 3).toFixed(1) + "s";
+      box.appendChild(st);
+    }
   })();
 
   /* ---------- 3) النصوص الثابتة من الإعدادات ---------- */
   const target = new Date(SETTINGS.TARGET_DATE);
   $("year").textContent = String(target.getFullYear());
   $("gate-wish").textContent = SETTINGS.WISH;
+  $("tree-title").textContent = SETTINGS.TREE_TITLE || "";
   $("tree-line").textContent = SETTINGS.TREE_LINE;
   $("count-title").textContent = SETTINGS.COUNT_TITLE;
   $("count-note").textContent = SETTINGS.COUNT_NOTE;
@@ -391,8 +503,10 @@ const SETTINGS = {
     secs: $("cd-secs")
   };
 
+  const startDate = new Date(SETTINGS.START_DATE || SETTINGS.TARGET_DATE);
+
   function tick() {
-    let diff = Math.max(0, target.getTime() - Date.now());
+    let diff = Math.max(0, Date.now() - startDate.getTime());
     const s = Math.floor(diff / 1000);
     const days = Math.floor(s / 86400);
     const hours = Math.floor((s % 86400) / 3600);

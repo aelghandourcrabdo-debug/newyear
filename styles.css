@@ -297,30 +297,55 @@ body{
 @keyframes blink{50%{opacity:0;}}
 
 /* ---------- الشجرة ---------- */
-.tree-line{
-  font-family:"Aref Ruqaa",serif;
-  font-size:15px;
-  color:var(--gold-soft);
-  text-align:center;
+.screen#tree{
+  position:relative;
+  margin:0 -16px;
+  padding:66px 16px 30px;
+  background:
+    radial-gradient(88% 55% at 50% 14%,rgba(206,92,108,.30) 0%,rgba(206,92,108,0) 72%),
+    radial-gradient(120% 92% at 50% 46%,#7C2233 0%,#5C1622 54%,#3A0B15 100%);
+  overflow:hidden;
+}
+.tree-stars{position:absolute;inset:0;pointer-events:none;}
+.tree-stars i{
+  position:absolute;border-radius:50%;background:#fff;
+  box-shadow:0 0 4px rgba(255,240,214,.85);
+  animation:starTwinkle 3.4s ease-in-out infinite;
+}
+@keyframes starTwinkle{0%,100%{opacity:.25;transform:scale(.8);}50%{opacity:.95;transform:scale(1.1);}}
+.tree-title{
   margin:0;
-  opacity:.92;
+  font-family:"Aref Ruqaa",serif;
+  font-size:27px;
+  font-weight:700;
+  text-align:center;
+  color:#F0D89A;
+  text-shadow:0 2px 10px rgba(255,206,120,.28);
+  line-height:1.35;
+}
+.tree-line{
+  font-family:"Amiri",serif;
+  font-size:14px;
+  color:#EBC9A6;
+  text-align:center;
+  margin:2px 0 0;
+  opacity:.9;
 }
 .tree{
   display:block;
-  width:min(300px,88%);
-  margin:0 auto;
+  width:min(300px,94%);
+  margin:6px auto 0;
   filter:drop-shadow(0 16px 26px rgba(0,0,0,.4));
 }
-/* كرات الشجرة المعلّقة — بتتمايل خفيف حوالين نقطة التعليق */
-.tree .orn-ball{
+/* خيوط وبراويز الصور — بتتمايل خفيف حوالين نقطة التعليق */
+.tree .sway{
   transform-box:view-box;
-  animation:ballSway 6s ease-in-out infinite alternate;
+  animation:sway 6.4s ease-in-out infinite alternate;
   will-change:transform;
 }
-@keyframes ballSway{
-  from{transform:rotate(-2.2deg);}
-  to{transform:rotate(2.2deg);}
-}
+@keyframes sway{from{transform:rotate(-1.7deg);}to{transform:rotate(1.7deg);}}
+.tree .bulb{animation:bulbTwinkle 3.2s ease-in-out infinite;}
+@keyframes bulbTwinkle{0%,100%{opacity:.75;}50%{opacity:1;}}
 .pill-btn{
   display:block;
   margin:6px auto 0;
@@ -618,7 +643,7 @@ body{
 }
 
 @media (prefers-reduced-motion:reduce){
-  .flake,.orn,.tree .orn-ball{animation:none;}
+  .flake,.orn,.tree .sway,.tree .bulb,.tree-stars i{animation:none;}
   .screen{transition:none;opacity:1;transform:none;}
   .caret{animation:none;}
 }
