@@ -139,30 +139,98 @@ const SETTINGS = {
     }
   })();
 
-  /* ---------- 2ب) زينة الشجرة (٨ كرات بيضا فيها قلوب حمرا) ---------- */
+  /* ---------- 2ب) زينة الشجرة — صور دايرية معلّقة ---------- */
   (function treeOrnaments() {
     const g = document.getElementById("tree-ornaments");
     if (!g) return;
+
+    const NS = "http://www.w3.org/2000/svg";
+    const XLINK = "http://www.w3.org/1999/xlink";
+
+    // أماكن الكرات على الشجرة (نفس الأماكن التمانية)
     const spots = [
       [150, 116], [116, 172], [184, 172],
       [96, 226], [150, 210], [204, 226],
       [124, 254], [176, 254]
     ];
+    const R = 15;        // نصف قطر الكرة
+    const THREAD = 14;   // طول الخيط الدهبي اللي معلّقها في الفرع
     const heart = "M12 21 C4 15 0 11 0 6.5 C0 3 2.5 .5 5.5 .5 C8 .5 10.5 2 12 4.5 C13.5 2 16 .5 18.5 .5 C21.5 .5 24 3 24 6.5 C24 11 20 15 12 21 Z";
-    spots.forEach(([cx, cy]) => {
-      const c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-      c.setAttribute("cx", cx);
-      c.setAttribute("cy", cy);
-      c.setAttribute("r", 13);
-      c.setAttribute("fill", "#F8F2E6");
-      c.setAttribute("stroke", "#E4D8C2");
-      c.setAttribute("stroke-width", "0.8");
-      const h = document.createElementNS("http://www.w3.org/2000/svg", "path");
-      h.setAttribute("d", heart);
-      h.setAttribute("fill", "#B3253D");
+
+    // الصور من SETTINGS.PHOTOS — لو عددهم أقل من ٨ نكرّرهم بالترتيب
+    const photos = (SETTINGS.PHOTOS || []).filter((p) => p && p.src);
+
+    const el = (tag, attrs) => {
+      const n = document.createElementNS(NS, tag);
+      for (const k in attrs) n.setAttribute(k, attrs[k]);
+      return n;
+    };
+
+    const defs = el("defs", {});
+    g.appendChild(defs);
+
+    spots.forEach(([cx, cy], i) => {
+      const topY = cy - R - THREAD;   // نقطة التعليق في الفرع
+      const grp = el("g", { class: "orn-ball" });
+      grp.style.transformOrigin = cx + "px " + topY + "px";
+      grp.style.animationDelay = (i * 0.4).toFixed(2) + "s";
+      grp.style.animationDuration = (5.6 + (i % 4) * 0.6).toFixed(1) + "s";
+
+      const photo = photos.length ? photos[i % photos.length] : null;
+      if (photo && photo.caption) {
+        const t = document.createElementNS(NS, "title");
+        t.textContent = photo.caption;
+        grp.appendChild(t);
+      }
+
+      // الخيط الدهبي + الحلقة الصغيرة اللي فوق الكرة
+      grp.appendChild(el("line", {
+        x1: cx + (i % 2 ? 1.5 : -1.5), y1: topY, x2: cx, y2: cy - R + 1,
+        stroke: "#C9A63E", "stroke-width": "1", "stroke-linecap": "round"
+      }));
+      grp.appendChild(el("circle", { cx: cx, cy: cy - R, r: 1.5, fill: "#E4C878" }));
+
+      // الكرة: خلفية كريمي + إطار أبيض رفيع + ظل خفيف
+      const ball = el("g", { filter: "url(#ornShadow)" });
+      ball.appendChild(el("circle", {
+        cx: cx, cy: cy, r: R,
+        fill: "#F8F2E6", stroke: "#FFFFFF", "stroke-width": "1.6"
+      }));
+      // البلاسهولدر: قلب أحمر جوه دايرة كريمي (بيظهر لو مفيش صورة)
+      const h = el("path", { d: heart, fill: "#B3253D" });
       h.setAttribute("transform", "translate(" + (cx - 8.4) + "," + (cy - 7) + ") scale(0.7)");
-      g.appendChild(c);
-      g.appendChild(h);
+      ball.appendChild(h);
+      grp.appendChild(ball);
+
+      // الصورة مقطوعة دايرة جوه الإطار الأبيض
+      if (photo) {
+        const r = R - 1.4;
+        const clipId = "ornClip" + i;
+        const cp = el("clipPath", { id: clipId });
+        cp.appendChild(el("circle", { cx: cx, cy: cy, r: r }));
+        defs.appendChild(cp);
+
+        const img = el("image", {
+          x: cx - r, y: cy - r, width: r * 2, height: r * 2,
+          preserveAspectRatio: "xMidYMid slice",
+          "clip-path": "url(#" + clipId + ")"
+        });
+        img.setAttribute("href", photo.src);
+        img.setAttributeNS(XLINK, "xlink:href", photo.src);
+        img.style.opacity = "0";
+        img.style.transition = "opacity .3s ease";
+
+        // الصورة تظهر بس لما تتحمّل فعلاً، وإلا القلب يفضل مكانها
+        const probe = new Image();
+        probe.onload = () => { img.style.opacity = "1"; };
+        probe.onerror = () => { img.remove(); };
+        probe.src = photo.src;
+        img.addEventListener("error", () => img.remove());
+
+        grp.appendChild(img);
+      }
+
+      g.appendChild(grp);
     });
   })();
 

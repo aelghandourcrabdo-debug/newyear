@@ -311,6 +311,16 @@ body{
   margin:0 auto;
   filter:drop-shadow(0 16px 26px rgba(0,0,0,.4));
 }
+/* كرات الشجرة المعلّقة — بتتمايل خفيف حوالين نقطة التعليق */
+.tree .orn-ball{
+  transform-box:view-box;
+  animation:ballSway 6s ease-in-out infinite alternate;
+  will-change:transform;
+}
+@keyframes ballSway{
+  from{transform:rotate(-2.2deg);}
+  to{transform:rotate(2.2deg);}
+}
 .pill-btn{
   display:block;
   margin:6px auto 0;
@@ -608,7 +618,7 @@ body{
 }
 
 @media (prefers-reduced-motion:reduce){
-  .flake,.orn{animation:none;}
+  .flake,.orn,.tree .orn-ball{animation:none;}
   .screen{transition:none;opacity:1;transform:none;}
   .caret{animation:none;}
 }
