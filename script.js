@@ -1,380 +1,394 @@
 /* ==========================================================
-   ⚙️ الإعدادات — كل اللي هتغيّره موجود هنا وبس
-   غيّر القيم اللي بين علامات التنصيص "" وسيب باقي الكود زي ما هو
+   ⚙️ الإعدادات — كل حاجة عبدو ممكن يغيّرها موجودة هنا وبس
+   غيّر اللي بين علامات التنصيص "" وسيب باقي الملف زي ما هو
    ========================================================== */
 
 const SETTINGS = {
 
-  // كلمة السر اللي بتفتح الهدية (خليها بالحروف الإنجليزية أو الأرقام)
+  // كلمة السر اللي بتفتح الموقع (بتفتح لوحدها أول ما تتكتب صح)
   PASSWORD: "3122024",
 
-  // اسم اللي الهدية ليها — بيظهر في الترحيب
+  // اسم اللي الهدية ليها (بيظهر في آخر الصفحة: "إلى ...")
   NAME: "حبيبتي",
 
-  // الرسالة اللي بتظهر بعد كلمة السر
-  MESSAGE: "كل سنة وأنت أجمل حاجة فيها، وكل أمنياتك تتحقق السنة الجديدة.\nدي هدية صغيرة… فيها صورنا وشجرة وعدّاد بيعدّ لحد ما السنة تبدأ.",
+  // سطر صغير تحت happy new year في شاشة كلمة السر
+  WISH: "كل اللي نفسي فيه السنة دي معاك",
 
-  // تاريخ رأس السنة (سنة-شهر-يوم ثم حرف T ثم الساعة)
-  // 2027-01-01T00:00:00 يعني أول ثانية في 2027 بتوقيت جهاز اللي بيفتح الموقع
+  // الجواب — بيتكتب حرف حرف. لو عايز سطر جديد اكتب \n
+  LETTER: "مش عارف أبدأ منين، بس اللي متأكد منه إن السنة اللي فاتت كانت أحلى بوجودك.\nكل يوم معاك بيعدّي أخف وأحلى، وكل ضحكة منك بتفكرني إن الدنيا لسه بخير.\nودي هديتي ليك: كل اللي نفسي فيه السنة دي إننا نكون مع بعض.",
+
+  // تاريخ رأس السنة اللي العدّاد بيعد له (سنة-شهر-يوم T ساعة)
   TARGET_DATE: "2027-01-01T00:00:00",
 
-  // مسارات الصور — حطّ صورك في مجلد images وسمّيها زي ما هي أو غيّر الأسماء هنا
+  // السطر اللي فوق شجرة الكريسماس
+  TREE_LINE: "كل اللي يا رب السنة دي معانا",
+
+  // الصور — حطّ صورك في مجلد images/ بنفس الأسماء دي أو غيّر الأسماء هنا
+  // كل صورة: src (مسار الصورة) + caption (الكابشن اللي تحتها)
   PHOTOS: [
-    "images/photo1.jpg",
-    "images/photo2.jpg",
-    "images/photo3.jpg"
+    { src: "images/photo1.jpg", caption: "أول مرة جبتلك ورد" },
+    { src: "images/photo2.jpg", caption: "أول مرة خرجنا سوا" },
+    { src: "images/photo3.jpg", caption: "يوم ما ضحكتي من قلبك" }
   ],
 
+  // التواريخ — الأمثلة دي مجرد أمثلة، غيّرها بتواريخكم الحقيقية
+  DATES: [
+    { label: "أول مرة شوفتك (مثال)", date: "١٩ مايو ٢٠٢٦" },
+    { label: "أول مرة جبتلك ورد (مثال)", date: "٢٠ يونيو ٢٠٢٦" },
+    { label: "أول مرة خرجنا سوا (مثال)", date: "٥ يوليو ٢٠٢٦" }
+  ],
+
+  // التاجز — ٤ جمل (أول اتنين عربي، والتانيين إنجليزي)
+  TAGS: [
+    "يارب كل السنة سوا",
+    "مبسوط بوجودك",
+    "love you all",
+    "merry christmas"
+  ],
+
+  // عنوان العدّاد
+  COUNT_TITLE: "بقالنا سوا",
+
+  // الكلام اللي تحت العدّاد
+  COUNT_NOTE: "وكل ثانية بتعدّ… وإحنا لسه سوا",
+
+  // عنوان سيكشن التواريخ
+  DATES_TITLE: "تواريخ مش هتنسيها",
+
+  // التوقيع اللي تحت خالص
+  SIGNATURE: "with love"
 };
 
 /* ==========================================================
-   من هنا لتحت: الكود نفسه — مش لازم تغيّر فيه حاجة
+   من هنا لتحت: الكود — مش محتاج تغيّر فيه حاجة
    ========================================================== */
 
 (function () {
   "use strict";
 
   const $ = (id) => document.getElementById(id);
-  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const AR_DIGITS = "٠١٢٣٤٥٦٧٨٩";
+  const toAr = (n, pad) => {
+    let s = String(n);
+    if (pad) s = s.padStart(pad, "0");
+    return s.replace(/\d/g, (d) => AR_DIGITS[+d]);
+  };
 
-  /* ---------- 1) شاشة كلمة السر ---------- */
+  /* ---------- 1) التلج ---------- */
+  (function snow() {
+    const box = $("snow");
+    const count = window.innerWidth < 520 ? 34 : 46;
+    for (let i = 0; i < count; i++) {
+      const f = document.createElement("span");
+      const size = 1.5 + Math.random() * 2.6;
+      f.className = "flake";
+      f.style.width = size.toFixed(1) + "px";
+      f.style.height = size.toFixed(1) + "px";
+      f.style.left = (Math.random() * 100).toFixed(2) + "%";
+      f.style.opacity = (0.35 + Math.random() * 0.55).toFixed(2);
+      f.style.setProperty("--drift", (Math.random() * 40 - 20).toFixed(0) + "px");
+      const dur = 7 + Math.random() * 9;
+      f.style.animationDuration = dur.toFixed(1) + "s";
+      f.style.animationDelay = (-Math.random() * dur).toFixed(1) + "s";
+      box.appendChild(f);
+    }
+  })();
 
+  /* ---------- 2) الزينة المعلقة ---------- */
+  (function ornaments() {
+    const box = $("ornaments");
+    const balls = [
+      { left: 13, drop: 34, color: "#B3253D" },
+      { left: 30, drop: 48, color: "#D9B44A" },
+      { left: 47, drop: 28, color: "#B3253D" },
+      { left: 65, drop: 42, color: "#7B3F74" },
+      { left: 83, drop: 36, color: "#2F7A52" }
+    ];
+    balls.forEach((b, i) => {
+      const orn = document.createElement("div");
+      orn.className = "orn";
+      orn.style.left = b.left + "%";
+      orn.style.animationDelay = (i * 0.45).toFixed(2) + "s";
+      orn.style.animationDuration = (5.2 + i * 0.4).toFixed(1) + "s";
+
+      const string = document.createElement("i");
+      string.style.height = b.drop + "px";
+
+      const ball = document.createElement("b");
+      ball.style.background =
+        "radial-gradient(circle at 34% 30%," + lighten(b.color) + " 0%," + b.color + " 58%," + darken(b.color) + " 100%)";
+
+      orn.appendChild(string);
+      orn.appendChild(ball);
+      box.appendChild(orn);
+    });
+
+    function lighten(hex) {
+      return shade(hex, 46);
+    }
+    function darken(hex) {
+      return shade(hex, -34);
+    }
+    function shade(hex, amt) {
+      const n = parseInt(hex.slice(1), 16);
+      let r = (n >> 16) + amt, g = ((n >> 8) & 255) + amt, b = (n & 255) + amt;
+      r = Math.max(0, Math.min(255, r));
+      g = Math.max(0, Math.min(255, g));
+      b = Math.max(0, Math.min(255, b));
+      return "#" + ((r << 16) | (g << 8) | b).toString(16).padStart(6, "0");
+    }
+  })();
+
+  /* ---------- 2ب) زينة الشجرة (٨ كرات بيضا فيها قلوب حمرا) ---------- */
+  (function treeOrnaments() {
+    const g = document.getElementById("tree-ornaments");
+    if (!g) return;
+    const spots = [
+      [150, 116], [116, 172], [184, 172],
+      [96, 226], [150, 210], [204, 226],
+      [124, 254], [176, 254]
+    ];
+    const heart = "M12 21 C4 15 0 11 0 6.5 C0 3 2.5 .5 5.5 .5 C8 .5 10.5 2 12 4.5 C13.5 2 16 .5 18.5 .5 C21.5 .5 24 3 24 6.5 C24 11 20 15 12 21 Z";
+    spots.forEach(([cx, cy]) => {
+      const c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+      c.setAttribute("cx", cx);
+      c.setAttribute("cy", cy);
+      c.setAttribute("r", 13);
+      c.setAttribute("fill", "#F8F2E6");
+      c.setAttribute("stroke", "#E4D8C2");
+      c.setAttribute("stroke-width", "0.8");
+      const h = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      h.setAttribute("d", heart);
+      h.setAttribute("fill", "#B3253D");
+      h.setAttribute("transform", "translate(" + (cx - 8.4) + "," + (cy - 7) + ") scale(0.7)");
+      g.appendChild(c);
+      g.appendChild(h);
+    });
+  })();
+
+  /* ---------- 3) النصوص الثابتة من الإعدادات ---------- */
+  const target = new Date(SETTINGS.TARGET_DATE);
+  $("year").textContent = String(target.getFullYear());
+  $("gate-wish").textContent = SETTINGS.WISH;
+  $("tree-line").textContent = SETTINGS.TREE_LINE;
+  $("count-title").textContent = SETTINGS.COUNT_TITLE;
+  $("count-note").textContent = SETTINGS.COUNT_NOTE;
+  $("dates-title").textContent = SETTINGS.DATES_TITLE;
+  $("to-name").textContent = SETTINGS.NAME;
+  $("signature").textContent = SETTINGS.SIGNATURE;
+
+  /* ---------- 4) شاشة كلمة السر ---------- */
   const gate = $("gate");
   const gateCard = $("gate-card");
-  const gateForm = $("gate-form");
   const gateMsg = $("gate-msg");
-  const passwordInput = $("password");
-  const page = $("page");
+  const input = $("pw");
+  const scroll = $("scroll");
+  let unlocked = false;
 
-  const WRONG_LINES = [
-    "الكلمة مش مظبوطة… جرّب تاني 💛",
-    "مش دي الكلمة، خد نفسك وجرّب تاني",
-    "قربت… بس مش هي",
-  ];
-  let wrongIndex = 0;
-
-  function showGateMessage(text) {
-    gateMsg.textContent = text;
+  function wrong() {
+    gateMsg.textContent = "الكلمة مش مظبوطة… جرّب تاني";
     gateMsg.classList.add("show");
-  }
-
-  function unlock() {
-    try { sessionStorage.setItem("ny_unlocked", "1"); } catch (e) {}
-    gate.classList.add("gate-out");
-    document.body.classList.add("opened");
-    window.setTimeout(() => {
-      gate.hidden = true;
-      page.hidden = false;
-      initPage();
-      window.scrollTo({ top: 0, behavior: "auto" });
-    }, reduceMotion ? 60 : 720);
-  }
-
-  gateForm.addEventListener("submit", (event) => {
-    event.preventDefault();
-    const typed = passwordInput.value.trim();
-
-    if (!typed) {
-      showGateMessage("اكتب كلمة السر الأول 🙂");
-      gateCard.classList.add("shake");
-      window.setTimeout(() => gateCard.classList.remove("shake"), 460);
-      return;
-    }
-
-    if (typed === String(SETTINGS.PASSWORD)) {
-      gateMsg.classList.remove("show");
-      unlock();
-      return;
-    }
-
-    showGateMessage(WRONG_LINES[wrongIndex % WRONG_LINES.length]);
-    wrongIndex += 1;
-    passwordInput.value = "";
-    passwordInput.focus();
+    gateCard.classList.remove("shake");
+    void gateCard.offsetWidth;
     gateCard.classList.add("shake");
-    window.setTimeout(() => gateCard.classList.remove("shake"), 460);
+    input.value = "";
+    setTimeout(() => gateMsg.classList.remove("show"), 2200);
+  }
+
+  function unlock(silent) {
+    if (unlocked) return;
+    unlocked = true;
+    gate.classList.add("open");
+    scroll.classList.remove("locked");
+    gateMsg.classList.remove("show");
+    setTimeout(() => {
+      scroll.scrollTop = 0;
+      document.querySelector("#letter").classList.add("show");
+      typeLetter();
+    }, silent ? 0 : 420);
+  }
+
+  input.addEventListener("input", () => {
+    const val = input.value.trim();
+    if (val.length >= SETTINGS.PASSWORD.length) {
+      if (val === SETTINGS.PASSWORD) {
+        unlock();
+      } else {
+        wrong();
+      }
+    }
   });
 
-  // لو الصفحة اتفتحت قبل كده في نفس الجلسة، متسألش تاني
-  let alreadyOpen = false;
-  try { alreadyOpen = sessionStorage.getItem("ny_unlocked") === "1"; } catch (e) {}
-  if (alreadyOpen) {
-    // بنفتح بعد ما الكود كله يخلص تحميل عشان كل حاجة تكون جاهزة
-    window.setTimeout(() => {
-      gate.hidden = true;
-      page.hidden = false;
-      document.body.classList.add("opened");
-      initPage();
-    }, 0);
-  } else {
-    passwordInput.focus({ preventScroll: true });
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      if (input.value.trim() === SETTINGS.PASSWORD) unlock();
+      else wrong();
+    }
+  });
+
+  setTimeout(() => input.focus({ preventScroll: true }), 500);
+
+  /* ---------- 5) كتابة الجواب حرف حرف ---------- */
+  const letterEl = $("letter-text");
+  const caret = $("caret");
+  let typed = false;
+
+  function typeLetter() {
+    if (typed) return;
+    typed = true;
+    const text = SETTINGS.LETTER;
+    let i = 0;
+    const step = () => {
+      if (i >= text.length) {
+        caret.style.animation = "blink 1s steps(1) infinite";
+        return;
+      }
+      const ch = text[i++];
+      if (ch === "\n") {
+        letterEl.appendChild(document.createElement("br"));
+        letterEl.appendChild(document.createElement("br"));
+      } else {
+        letterEl.appendChild(document.createTextNode(ch));
+      }
+      const delay = ch === "\n" ? 180 : /[.،!؟]/.test(ch) ? 130 : 26;
+      setTimeout(step, delay);
+    };
+    step();
   }
 
-  /* ---------- 2) المحتوى: الاسم والرسالة ---------- */
+  /* ---------- 6) الجاليري ---------- */
+  const polaroids = $("polaroids");
+  const modal = $("modal");
+  const modalImg = $("modal-img");
+  const modalCap = $("modal-cap");
+  const rots = [-1.6, 1.2, -0.8, 1.8];
 
-  let pageReady = false;
+  SETTINGS.PHOTOS.forEach((p, i) => {
+    const el = document.createElement("div");
+    el.className = "polaroid";
+    el.style.setProperty("--rot", (rots[i % rots.length] || 0) + "deg");
+    el.setAttribute("role", "button");
+    el.setAttribute("tabindex", "0");
+    el.setAttribute("aria-label", p.caption || "صورة");
 
-  function initPage() {
-    if (pageReady) return;
-    pageReady = true;
+    const ph = document.createElement("div");
+    ph.className = "ph";
+    const img = document.createElement("img");
+    img.src = p.src;
+    img.alt = p.caption || "";
+    img.loading = "lazy";
+    ph.appendChild(img);
 
-    $("hero-name").textContent = "إلى " + SETTINGS.NAME;
-    $("hero-msg").textContent = SETTINGS.MESSAGE;
-    document.title = "هدية لـ " + SETTINGS.NAME;
+    const cap = document.createElement("p");
+    cap.className = "cap";
+    cap.textContent = p.caption || "";
 
-    buildTreeLights();
-    buildGallery();
-    startCountdown();
-    setupReveal();
-    buildStars();
-  }
+    el.appendChild(ph);
+    el.appendChild(cap);
 
-  /* ---------- 3) الشجرة: نورات صغيرة ---------- */
-
-  const LIGHT_SPOTS = [
-    [150, 70], [136, 100], [164, 100],
-    [150, 128], [124, 132], [176, 132],
-    [104, 146], [196, 146], [128, 148], [172, 148],
-    [150, 172], [112, 178], [188, 178],
-    [130, 198], [170, 198], [150, 206],
-    [96, 232], [204, 232], [140, 228], [160, 228],
-    [74, 246], [226, 246], [150, 244],
-    [104, 272], [196, 272], [150, 268],
-    [80, 302], [220, 302], [130, 300], [170, 300], [150, 312]
-  ];
-
-  function buildTreeLights() {
-    const layer = $("tree-lights");
-    if (!layer || layer.childElementCount) return;
-
-    const colors = ["#ffe6ab", "#ffd27a", "#fff3cf", "#ffc978"];
-
-    LIGHT_SPOTS.forEach((spot, index) => {
-      const halo = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-      halo.setAttribute("cx", spot[0]);
-      halo.setAttribute("cy", spot[1]);
-      halo.setAttribute("r", 5.5);
-      halo.setAttribute("fill", colors[index % colors.length]);
-      halo.setAttribute("opacity", "0.18");
-
-      const bulb = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-      bulb.setAttribute("cx", spot[0]);
-      bulb.setAttribute("cy", spot[1]);
-      bulb.setAttribute("r", 2.1);
-      bulb.setAttribute("fill", colors[index % colors.length]);
-      bulb.setAttribute("class", "bulb");
-      bulb.style.animationDelay = (-(index * 0.23)).toFixed(2) + "s";
-      bulb.style.animationDuration = (2.2 + (index % 4) * 0.35).toFixed(2) + "s";
-
-      layer.appendChild(halo);
-      layer.appendChild(bulb);
-    });
-  }
-
-  /* ---------- 4) المعرض ---------- */
-
-  const gallery = $("gallery");
-  const lightbox = $("lightbox");
-  const lbImg = $("lb-img");
-  let currentPhoto = 0;
-
-  function buildGallery() {
-    if (!gallery || gallery.childElementCount) return;
-
-    const photos = Array.isArray(SETTINGS.PHOTOS) ? SETTINGS.PHOTOS : [];
-
-    photos.forEach((src, index) => {
-      const figure = document.createElement("figure");
-      figure.className = "shot";
-      figure.style.transitionDelay = (index * 90) + "ms";
-
-      const img = document.createElement("img");
-      img.src = src;
-      img.alt = "صورة رقم " + (index + 1);
-      img.loading = "lazy";
-      img.decoding = "async";
-
-      figure.appendChild(img);
-      figure.addEventListener("click", () => openLightbox(index));
-      gallery.appendChild(figure);
+    const open = () => {
+      modalImg.src = p.src;
+      modalImg.alt = p.caption || "";
+      modalCap.textContent = p.caption || "";
+      modal.hidden = false;
+    };
+    el.addEventListener("click", open);
+    el.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        open();
+      }
     });
 
-    // أول صورة تتظبط لو الصور مش موجودة
-    gallery.querySelectorAll("img").forEach((img) => {
-      img.addEventListener("error", () => {
-        img.style.minHeight = "220px";
-        img.style.opacity = "0.35";
-      });
-    });
+    polaroids.appendChild(el);
+  });
+
+  function closeModal() {
+    modal.hidden = true;
+    modalImg.src = "";
   }
-
-  function openLightbox(index) {
-    const photos = SETTINGS.PHOTOS || [];
-    if (!photos.length) return;
-    currentPhoto = (index + photos.length) % photos.length;
-    lbImg.src = photos[currentPhoto];
-    lbImg.alt = "صورة رقم " + (currentPhoto + 1);
-    lightbox.hidden = false;
-    document.body.style.overflow = "hidden";
-  }
-
-  function closeLightbox() {
-    lightbox.hidden = true;
-    document.body.style.overflow = "";
-  }
-
-  function stepLightbox(direction) {
-    openLightbox(currentPhoto + direction);
-  }
-
-  $("lb-close").addEventListener("click", closeLightbox);
-  $("lb-prev").addEventListener("click", (e) => { e.stopPropagation(); stepLightbox(-1); });
-  $("lb-next").addEventListener("click", (e) => { e.stopPropagation(); stepLightbox(1); });
-  lightbox.addEventListener("click", (e) => { if (e.target === lightbox) closeLightbox(); });
-
+  $("modal-x").addEventListener("click", closeModal);
+  modal.addEventListener("click", (e) => {
+    if (e.target === modal) closeModal();
+  });
   document.addEventListener("keydown", (e) => {
-    if (lightbox.hidden) return;
-    if (e.key === "Escape") closeLightbox();
-    if (e.key === "ArrowLeft") stepLightbox(1);
-    if (e.key === "ArrowRight") stepLightbox(-1);
+    if (e.key === "Escape" && !modal.hidden) closeModal();
   });
 
-  /* ---------- 5) العدّاد التنازلي ---------- */
+  /* ---------- 7) العدّاد ---------- */
+  const cd = {
+    days: $("cd-days"),
+    hours: $("cd-hours"),
+    mins: $("cd-mins"),
+    secs: $("cd-secs")
+  };
 
-  let countdownTimer = null;
-  let celebrated = false;
+  function tick() {
+    let diff = Math.max(0, target.getTime() - Date.now());
+    const s = Math.floor(diff / 1000);
+    const days = Math.floor(s / 86400);
+    const hours = Math.floor((s % 86400) / 3600);
+    const mins = Math.floor((s % 3600) / 60);
+    const secs = s % 60;
+    cd.days.textContent = toAr(days);
+    cd.hours.textContent = toAr(hours, 2);
+    cd.mins.textContent = toAr(mins, 2);
+    cd.secs.textContent = toAr(secs, 2);
+  }
+  tick();
+  setInterval(tick, 1000);
 
-  function pad(value) {
-    return String(value).padStart(2, "0");
+  /* ---------- 8) التواريخ ---------- */
+  const dateList = $("date-list");
+  SETTINGS.DATES.forEach((d) => {
+    const card = document.createElement("div");
+    card.className = "date-card";
+    card.innerHTML =
+      '<div class="date-in">' +
+      '<p class="date-lbl"></p>' +
+      '<p class="date-val"></p>' +
+      "</div>";
+    card.querySelector(".date-lbl").textContent = d.label;
+    card.querySelector(".date-val").textContent = d.date;
+    dateList.appendChild(card);
+  });
+
+  /* ---------- 9) التاجز ---------- */
+  const tagsWrap = $("tags-wrap");
+  for (let r = 0; r < SETTINGS.TAGS.length; r += 2) {
+    const row = document.createElement("div");
+    row.className = "tag-row";
+    SETTINGS.TAGS.slice(r, r + 2).forEach((t) => {
+      const tag = document.createElement("div");
+      tag.className = "tag" + (/^[\x00-\x7F\s]+$/.test(t) ? " en" : "");
+      tag.textContent = t;
+      row.appendChild(tag);
+    });
+    tagsWrap.appendChild(row);
   }
 
-  function setNumber(el, value) {
+  /* ---------- 10) الظهور مع الاسكرول ---------- */
+  const screens = Array.prototype.slice.call(document.querySelectorAll(".screen"));
+  if ("IntersectionObserver" in window) {
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((en) => {
+          if (en.isIntersecting) en.target.classList.add("show");
+        });
+      },
+      { root: scroll, threshold: 0.16 }
+    );
+    screens.forEach((s) => io.observe(s));
+  } else {
+    screens.forEach((s) => s.classList.add("show"));
+  }
+
+  /* ---------- 11) أزرار next / story ---------- */
+  function goTo(id) {
+    const el = document.getElementById(id);
     if (!el) return;
-    if (el.textContent !== value) {
-      el.textContent = value;
-      el.classList.add("tick");
-      window.setTimeout(() => el.classList.remove("tick"), 280);
-    }
+    scroll.scrollTo({ top: el.offsetTop, behavior: "smooth" });
   }
-
-  function startCountdown() {
-    const target = new Date(SETTINGS.TARGET_DATE).getTime();
-
-    const daysEl = $("cd-days");
-    const hoursEl = $("cd-hours");
-    const minutesEl = $("cd-minutes");
-    const secondsEl = $("cd-seconds");
-    const countdownEl = $("countdown");
-    const celebrateEl = $("celebrate");
-
-    function tick() {
-      const diff = target - Date.now();
-
-      if (!isFinite(target)) {
-        if (daysEl) daysEl.textContent = "--";
-        return;
-      }
-
-      if (diff <= 0) {
-        countdownEl.hidden = true;
-        celebrateEl.hidden = false;
-        if (!celebrated) {
-          celebrated = true;
-          burstConfetti();
-        }
-        if (countdownTimer) {
-          window.clearInterval(countdownTimer);
-          countdownTimer = null;
-        }
-        return;
-      }
-
-      const totalSeconds = Math.floor(diff / 1000);
-      const days = Math.floor(totalSeconds / 86400);
-      const hours = Math.floor((totalSeconds % 86400) / 3600);
-      const minutes = Math.floor((totalSeconds % 3600) / 60);
-      const seconds = totalSeconds % 60;
-
-      setNumber(daysEl, pad(days));
-      setNumber(hoursEl, pad(hours));
-      setNumber(minutesEl, pad(minutes));
-      setNumber(secondsEl, pad(seconds));
-    }
-
-    tick();
-    countdownTimer = window.setInterval(tick, 1000);
-  }
-
-  function burstConfetti() {
-    const box = $("confetti");
-    if (!box) return;
-    const colors = ["#e6c27a", "#f7e5bb", "#8fd3b6", "#ffffff", "#e8a3a3"];
-
-    for (let i = 0; i < 26; i += 1) {
-      const piece = document.createElement("i");
-      piece.style.left = (Math.random() * 100).toFixed(1) + "%";
-      piece.style.background = colors[i % colors.length];
-      piece.style.animationDelay = (Math.random() * 0.8).toFixed(2) + "s";
-      piece.style.animationDuration = (2 + Math.random() * 1.4).toFixed(2) + "s";
-      piece.style.transform = "rotate(" + Math.round(Math.random() * 360) + "deg)";
-      box.appendChild(piece);
-    }
-  }
-
-  /* ---------- 6) ظهور العناصر بالتدريج ---------- */
-
-  function setupReveal() {
-    const items = document.querySelectorAll(".reveal, .shot");
-
-    if (!("IntersectionObserver" in window)) {
-      items.forEach((el) => el.classList.add("in"));
-      return;
-    }
-
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add("in");
-          observer.unobserve(entry.target);
-        }
-      });
-    }, { threshold: 0.14, rootMargin: "0px 0px -6% 0px" });
-
-    items.forEach((el) => observer.observe(el));
-  }
-
-  /* ---------- 7) نجوم الخلفية ---------- */
-
-  function buildStars() {
-    const stars = $("stars");
-    const snow = $("snow");
-    if (!stars || stars.childElementCount) return;
-
-    const starCount = reduceMotion ? 20 : 70;
-    for (let i = 0; i < starCount; i += 1) {
-      const dot = document.createElement("span");
-      dot.className = "star-dot";
-      dot.style.left = (Math.random() * 100).toFixed(2) + "%";
-      dot.style.top = (Math.random() * 100).toFixed(2) + "%";
-      dot.style.animationDelay = (-Math.random() * 5).toFixed(2) + "s";
-      dot.style.animationDuration = (3 + Math.random() * 4).toFixed(2) + "s";
-      const size = Math.random() < 0.2 ? 3 : 2;
-      dot.style.width = size + "px";
-      dot.style.height = size + "px";
-      stars.appendChild(dot);
-    }
-
-    if (snow && !reduceMotion) {
-      for (let i = 0; i < 16; i += 1) {
-        const flake = document.createElement("span");
-        flake.className = "flake";
-        flake.style.left = (Math.random() * 100).toFixed(2) + "%";
-        flake.style.animationDuration = (11 + Math.random() * 12).toFixed(1) + "s";
-        flake.style.animationDelay = (-Math.random() * 14).toFixed(1) + "s";
-        flake.style.opacity = (0.25 + Math.random() * 0.45).toFixed(2);
-        snow.appendChild(flake);
-      }
-    }
-  }
-
+  $("tree-next").addEventListener("click", () => goTo("gallery"));
+  $("story-btn").addEventListener("click", () => goTo("letter"));
 })();
