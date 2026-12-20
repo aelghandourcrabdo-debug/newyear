@@ -99,10 +99,13 @@ const SETTINGS = {
   let alreadyOpen = false;
   try { alreadyOpen = sessionStorage.getItem("ny_unlocked") === "1"; } catch (e) {}
   if (alreadyOpen) {
-    gate.hidden = true;
-    page.hidden = false;
-    document.body.classList.add("opened");
-    initPage();
+    // بنفتح بعد ما الكود كله يخلص تحميل عشان كل حاجة تكون جاهزة
+    window.setTimeout(() => {
+      gate.hidden = true;
+      page.hidden = false;
+      document.body.classList.add("opened");
+      initPage();
+    }, 0);
   } else {
     passwordInput.focus({ preventScroll: true });
   }
