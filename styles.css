@@ -647,3 +647,27 @@ body{
   .screen{transition:none;opacity:1;transform:none;}
   .caret{animation:none;}
 }
+
+/* ---------- صور الشجرة والعلبة: تكبير + طيران ---------- */
+.tree .pic-hit{
+  cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+  outline:none;
+}
+.tree .pic-hit:focus-visible{
+  outline:2px solid #C9A63E;
+  outline-offset:1px;
+}
+.fly-img{
+  position:fixed;
+  z-index:90;
+  display:block;
+  object-fit:cover;
+  border-radius:2px;
+  background:#E9D6BA;
+  transform-origin:0 0;
+  pointer-events:none;
+  box-shadow:0 12px 26px rgba(20,4,14,.42);
+  will-change:transform;
+}
+.fly-img.round{border-radius:50%;}

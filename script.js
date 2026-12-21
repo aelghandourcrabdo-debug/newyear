@@ -27,9 +27,9 @@ const SETTINGS = {
   TREE_TITLE: "زينة شجرتنا",
   TREE_LINE: "كل اللي يا رب السنة دي معانا",
 
-  // الصور — حطّ صورك في مجلد images/ بنفس الأسماء دي أو غيّر الأسماء هنا
+  // صور الشجرة والعلبة — الشجرة بتاخد منهم بالترتيب، والعلبة بتاخد photo7 و photo8
   // كل صورة: src (مسار الصورة) + caption (الكابشن اللي تحتها)
-  PHOTOS: [
+  TREE_PHOTOS: [
     { src: "images/photo1.jpg", caption: "" },
     { src: "images/photo2.jpg", caption: "" },
     { src: "images/photo3.jpg", caption: "" },
@@ -37,10 +37,22 @@ const SETTINGS = {
     { src: "images/photo5.jpg", caption: "" },
     { src: "images/photo6.jpg", caption: "" },
     { src: "images/photo7.jpg", caption: "" },
-    { src: "images/photo8.jpg", caption: "" },
+    { src: "images/photo8.jpg", caption: "" }
+  ],
+
+  // الألبوم (البولارويدات اللي تحت الشجرة) — أول ٣ ليهم كابشن، وبعدين الباقي من غير كابشن
+  PHOTOS: [
     { src: "images/photo9.jpg", caption: "أول مرة جبتلك وردة" },
     { src: "images/photo10.jpg", caption: "أول مرة ننزل سوا" },
-    { src: "images/photo11.jpg", caption: "أول مرة ضحكتي من قلب" }
+    { src: "images/photo11.jpg", caption: "أول مرة ضحكتي من قلب" },
+    { src: "images/photo1.jpg", caption: "" },
+    { src: "images/photo2.jpg", caption: "" },
+    { src: "images/photo3.jpg", caption: "" },
+    { src: "images/photo4.jpg", caption: "" },
+    { src: "images/photo5.jpg", caption: "" },
+    { src: "images/photo6.jpg", caption: "" },
+    { src: "images/photo7.jpg", caption: "" },
+    { src: "images/photo8.jpg", caption: "" }
   ],
 
   // التواريخ — الأمثلة دي مجرد أمثلة، غيّرها بتواريخكم الحقيقية
@@ -151,6 +163,9 @@ const SETTINGS = {
     }
   })();
 
+  /* بيتنادى من برّه عشان صور العلبة تعرف تعمل برواز جديد على الشجرة */
+  let treeApi = null;
+
   /* ---------- 2ب) شجرة الكريسماس: صور معلّقة + لمبات + طاقية + هدية ---------- */
   (function buildTree() {
     const svg = document.getElementById("tree-svg");
@@ -170,7 +185,7 @@ const SETTINGS = {
       return n;
     };
 
-    const photos = (SETTINGS.PHOTOS || []).filter((p) => p && p.src);
+    const photos = (SETTINGS.TREE_PHOTOS || SETTINGS.PHOTOS || []).filter((p) => p && p.src);
     let slot = 0;
     const nextPhoto = () => (photos.length ? photos[slot++ % photos.length] : null);
     const HEART = "M12 21 C4 15 0 11 0 6.5 C0 3 2.5 .5 5.5 .5 C8 .5 10.5 2 12 4.5 C13.5 2 16 .5 18.5 .5 C21.5 .5 24 3 24 6.5 C24 11 20 15 12 21 Z";
@@ -192,8 +207,37 @@ const SETTINGS = {
       return img;
     }
 
-    /* برواز بولارويد معلّق بخيط دهبي */
-    function hangFrame(cx, cy, w, h, rot, ax, ay, delay) {
+    /* تحويل عنصر جوّه الشجرة لزرار: كليك أو Enter/Space */
+    function bindActivate(node, label, fn) {
+      node.classList.add("pic-hit");
+      node.setAttribute("role", "button");
+      node.setAttribute("tabindex", "0");
+      node.setAttribute("aria-label", label || "صورة");
+      node.style.cursor = "pointer";
+      node.addEventListener("click", (e) => {
+        e.preventDefault();
+        fn();
+      });
+      node.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          fn();
+        }
+      });
+    }
+
+    /* مستطيل شفاف بيكبّر مساحة اللمس من غير ما يغيّر الشكل */
+    function hitArea(cx, cy, w, h, parent) {
+      return mk("rect", {
+        x: cx - w / 2 - 3, y: cy - h / 2 - 3,
+        width: w + 6, height: h + 6,
+        fill: "rgba(0,0,0,0)", "pointer-events": "all"
+      }, parent);
+    }
+
+    /* برواز بولارويد معلّق بخيط دهبي — بيرجع البرواز عشان يبقى قابل للضغط */
+    function hangFrame(cx, cy, w, h, rot, ax, ay, delay, opts) {
+      opts = opts || {};
       const sway = mk("g", { class: "sway" }, art);
       sway.style.transformOrigin = ax + "px " + ay + "px";
       sway.style.animationDelay = delay + "s";
@@ -210,19 +254,27 @@ const SETTINGS = {
       mk("rect", { x: px, y: py, width: pw, height: ph, rx: 1.4, fill: "#F6E5CC" }, g);
       const k = Math.min(pw, ph) / 28;
       mk("path", { d: HEART, fill: "#B3253D", transform: "translate(" + (px + pw / 2 - 12 * k).toFixed(2) + "," + (py + ph / 2 - 10.5 * k).toFixed(2) + ") scale(" + k.toFixed(3) + ")" }, g);
-      const photo = nextPhoto();
-      if (photo) putPhoto(px, py, pw, ph, photo, g, false);
+      const photo = opts.photo || nextPhoto();
+      const img = photo ? putPhoto(px, py, pw, ph, photo, g, false) : null;
       /* زوايا دهبي صغيرة — شكل برواز مزخرف */
       const ix = cx - w / 2 + 3.2, iy = cy - h / 2 + 3.2, iw = w - 6.4, ih = h - 6.4;
       [[ix, iy], [ix + iw, iy], [ix, iy + ih], [ix + iw, iy + ih]].forEach((c) => {
         mk("circle", { cx: c[0], cy: c[1], r: 0.9, fill: "#C9A63E", opacity: "0.9" }, g);
       });
       mk("circle", { cx: cx, cy: cy - h / 2 + 0.6, r: 1.4, fill: "#C9A63E" }, g);
-      return g;
+
+      const frame = { g: g, img: img, photo: photo, round: false, placed: false };
+      if (photo) {
+        hitArea(cx, cy, w, h, g);
+        const act = opts.action || ((f) => openPhoto(f.photo));
+        bindActivate(g, opts.label || photo.caption || "صورة", () => act(frame));
+      }
+      return frame;
     }
 
     /* كرة دايرية معلّقة */
-    function hangBall(cx, cy, r, ax, ay, delay) {
+    function hangBall(cx, cy, r, ax, ay, delay, opts) {
+      opts = opts || {};
       const sway = mk("g", { class: "sway" }, art);
       sway.style.transformOrigin = ax + "px " + ay + "px";
       sway.style.animationDelay = delay + "s";
@@ -232,9 +284,16 @@ const SETTINGS = {
       mk("circle", { cx: cx, cy: cy, r: r, fill: "#F6E5CC", stroke: "#FFFDF7", "stroke-width": "2.4" }, g);
       const k = (r * 1.15) / 26;
       mk("path", { d: HEART, fill: "#B3253D", transform: "translate(" + (cx - 12 * k).toFixed(2) + "," + (cy - 10.5 * k).toFixed(2) + ") scale(" + k.toFixed(3) + ")" }, g);
-      const photo = nextPhoto();
-      if (photo) putPhoto(cx - r + 1.4, cy - r + 1.4, (r - 1.4) * 2, (r - 1.4) * 2, photo, g, true);
-      return g;
+      const photo = opts.photo || nextPhoto();
+      const img = photo ? putPhoto(cx - r + 1.4, cy - r + 1.4, (r - 1.4) * 2, (r - 1.4) * 2, photo, g, true) : null;
+
+      const frame = { g: g, img: img, photo: photo, round: true, placed: false };
+      if (photo) {
+        hitArea(cx, cy, r * 2, r * 2, g);
+        const act = opts.action || ((f) => openPhoto(f.photo));
+        bindActivate(g, opts.label || photo.caption || "صورة", () => act(frame));
+      }
+      return frame;
     }
 
     /* طبقة شجرة ناعمة (منفوخة) بحواف مدوّرة */
@@ -322,9 +381,15 @@ const SETTINGS = {
     mk("circle", { cx: 150, cy: 446, r: 5.2, fill: "#F2DE9F" }, box);
     mk("circle", { cx: 150, cy: 446, r: 2.2, fill: "#D9BE72", opacity: "0.8" }, box);
 
-    /* صور معلّقة على العلبة */
-    hangFrame(97, 448, 34, 42, -7, 101, 430, 3.6);
-    hangBall(206, 450, 14, 203, 432, 4.2);
+    /* صور معلّقة على العلبة — بتطير للشجرة لما تتكبس */
+    const boxFrame = hangFrame(97, 448, 34, 42, -7, 101, 430, 3.6, {
+      action: flyPhoto,
+      label: "صورة على علبة الهدية — اضغط عشان تطير للشجرة"
+    });
+    const boxBall = hangBall(206, 450, 14, 203, 432, 4.2, {
+      action: flyPhoto,
+      label: "صورة على علبة الهدية — اضغط عشان تطير للشجرة"
+    });
 
     /* ---------- 6) طاقية بابا نويل ---------- */
     const hat = mk("g", { filter: "url(#ornShadow)" }, art);
@@ -334,6 +399,9 @@ const SETTINGS = {
     mk("rect", { x: 108, y: 56, width: 52, height: 15, rx: 7.5, fill: "#FFFDF7", transform: "rotate(-3 134 63)" }, hat);
     mk("circle", { cx: 181, cy: 26, r: 8, fill: "#FFFDF7" }, hat);
     mk("circle", { cx: 178, cy: 23, r: 2.6, fill: "#E4DCCE", opacity: "0.9" }, hat);
+
+    /* برّه الشجرة: عشان صور العلبة تعمل برواز جديد وتطير له */
+    treeApi = { makeFrame: hangFrame, svg: svg, art: art, boxPhotos: [boxFrame, boxBall] };
   })();
 
   /* ---------- 2ج) نجوم صغيرة بتلمع في خلفية الشجرة ---------- */
@@ -451,6 +519,15 @@ const SETTINGS = {
   const modalCap = $("modal-cap");
   const rots = [-1.6, 1.2, -0.8, 1.8];
 
+  /* فتح أي صورة كبيرة في نفس المودال بتاع البولارويدات */
+  function openPhoto(photo) {
+    if (!photo || !photo.src) return;
+    modalImg.src = photo.src;
+    modalImg.alt = photo.caption || "";
+    modalCap.textContent = photo.caption || "";
+    modal.hidden = false;
+  }
+
   SETTINGS.PHOTOS.forEach((p, i) => {
     const el = document.createElement("div");
     el.className = "polaroid";
@@ -474,12 +551,7 @@ const SETTINGS = {
     el.appendChild(ph);
     el.appendChild(cap);
 
-    const open = () => {
-      modalImg.src = p.src;
-      modalImg.alt = p.caption || "";
-      modalCap.textContent = p.caption || "";
-      modal.hidden = false;
-    };
+    const open = () => openPhoto(p);
     el.addEventListener("click", open);
     el.addEventListener("keydown", (e) => {
       if (e.key === "Enter" || e.key === " ") {
@@ -502,6 +574,113 @@ const SETTINGS = {
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && !modal.hidden) closeModal();
   });
+
+  /* ---------- 6ب) صور العلبة: تطير من العلبة للشجرة وتتعلّق في برواز ---------- */
+  /* أماكن فاضية على الشجرة بتستقبل صور العلبة بالترتيب */
+  const FLY_SLOTS = [
+    { cx: 108, cy: 186, w: 27, h: 33, rot: -5, ax: 112, ay: 161 },
+    { cx: 190, cy: 198, w: 27, h: 33, rot: 6, ax: 195, ay: 173 }
+  ];
+  let flySlot = 0;
+  let flying = false;
+
+  function flyPhoto(frame) {
+    if (!frame || !frame.photo) return;
+    /* لو الصورة طارت قبل كده بقت على الشجرة — تفتح كبيرة على طول */
+    if (frame.placed) {
+      openPhoto(frame.photo);
+      return;
+    }
+    if (flying) return;
+    if (!treeApi || !frame.img) {
+      openPhoto(frame.photo);
+      return;
+    }
+
+    const from = frame.img.getBoundingClientRect();
+    const slot = FLY_SLOTS[flySlot];
+    if (!slot || from.width < 1 || from.height < 1) {
+      openPhoto(frame.photo);
+      return;
+    }
+
+    flySlot++;
+    const dest = treeApi.makeFrame(slot.cx, slot.cy, slot.w, slot.h, slot.rot, slot.ax, slot.ay, 0, {
+      photo: frame.photo,
+      label: frame.photo.caption || "صورة"
+    });
+    dest.g.style.opacity = "0";
+    const to = dest.img ? dest.img.getBoundingClientRect() : null;
+
+    frame.placed = true;
+    frame.img.style.opacity = "0";
+
+    const reduce =
+      window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    if (reduce || !to || to.width < 1 || to.height < 1) {
+      finishFly(dest);
+      return;
+    }
+
+    flying = true;
+
+    const overlay = document.createElement("img");
+    overlay.className = "fly-img" + (frame.round ? " round" : "");
+    overlay.src = frame.photo.src;
+    overlay.alt = "";
+    overlay.setAttribute("aria-hidden", "true");
+    overlay.style.left = from.left + "px";
+    overlay.style.top = from.top + "px";
+    overlay.style.width = from.width + "px";
+    overlay.style.height = from.height + "px";
+    document.body.appendChild(overlay);
+
+    const dx = to.left - from.left;
+    const dy = to.top - from.top;
+    const sx = to.width / from.width;
+    const sy = to.height / from.height;
+    const mx = (dx * 0.5).toFixed(1);
+    const my = (dy * 0.38 - 34).toFixed(1);
+    const msx = ((1 + sx) / 2).toFixed(3);
+    const msy = ((1 + sy) / 2).toFixed(3);
+
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+      finishFly(dest);
+    };
+
+    if (!overlay.animate) {
+      finish();
+      return;
+    }
+
+    const anim = overlay.animate(
+      [
+        { transform: "translate(0px,0px) scale(1,1)", offset: 0 },
+        { transform: "translate(" + mx + "px," + my + "px) scale(" + msx + "," + msy + ")", offset: 0.55 },
+        { transform: "translate(" + dx.toFixed(1) + "px," + dy.toFixed(1) + "px) scale(" + sx.toFixed(3) + "," + sy.toFixed(3) + ")", offset: 1 }
+      ],
+      { duration: 620, easing: "cubic-bezier(.34,1.04,.62,1)", fill: "forwards" }
+    );
+    anim.onfinish = finish;
+    anim.oncancel = finish;
+    setTimeout(finish, 1200);
+  }
+
+  /* وصلت: البرواز يظهر على الشجرة والصورة تفتح كبيرة */
+  function finishFly(dest) {
+    flying = false;
+    if (!dest) return;
+    dest.g.style.opacity = "1";
+    if (dest.g.animate) {
+      dest.g.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: "ease-out" });
+    }
+    openPhoto(dest.photo);
+  }
 
   /* ---------- 7) العدّاد ---------- */
   const cd = {
