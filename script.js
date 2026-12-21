@@ -17,8 +17,16 @@ const SETTINGS = {
   // الجواب — بيتكتب حرف حرف. لو عايز سطر جديد اكتب \n
   LETTER: "مش عارف أبدأ منين، بس اللي متأكد منه إن السنة اللي فاتت كانت أحلى بوجودك.\nكل يوم معاك بيعدّي أخف وأحلى، وكل ضحكة منك بتفكرني إن الدنيا لسه بخير.\nودي هديتي ليك: كل اللي نفسي فيه السنة دي إننا نكون مع بعض.",
 
-  // تاريخ رأس السنة (بيظهر في شاشة كلمة السر)
+  // تاريخ رأس السنة (بيظهر في شاشة كلمة السر) — وكمان وقت فتح القفل
   TARGET_DATE: "2027-01-01T00:00:00",
+
+  // فرق التوقيت بتاع القفل (القاهرة = +02:00) — القفل بيفتح على التوقيت ده بالظبط
+  TZ_OFFSET: "+02:00",
+
+  // شاشة القفل اللي بتظهر قبل الميعاد
+  LOCK_TITLE: "الهدية هتتفتح يوم راس السنة",
+  LOCK_SUB: "مفيش فتح قبل كده… استنى معايا لحد ما السنة تخلص",
+  LOCK_NOTE: "يوم ١ يناير ٢٠٢٧ الساعة ١٢ بالليل بتوقيت القاهرة",
 
   // تاريخ البداية اللي العدّاد بيعد منه لفوق (سنة-شهر-يوم T ساعة)
   START_DATE: '2025-12-03T00:00:00',
@@ -441,6 +449,64 @@ const SETTINGS = {
   const scroll = $("scroll");
   let unlocked = false;
 
+  /* ---------- 4أ) قفل رأس السنة: مفيش وصول للباسورد ولا للمحتوى قبل الميعاد ---------- */
+  const lockEl = $("yearlock");
+  const lockTarget = new Date(SETTINGS.TARGET_DATE + (SETTINGS.TZ_OFFSET || "+02:00")).getTime();
+  const lockBypass = new URLSearchParams(location.search).get("open") === "1";
+  let lockOn = false;
+  let lockTimer = null;
+
+  const lockCell = {
+    d: $("yl-days"),
+    h: $("yl-hours"),
+    m: $("yl-mins"),
+    s: $("yl-secs")
+  };
+
+  function hideLock() {
+    if (!lockOn) return;
+    lockOn = false;
+    if (lockTimer) {
+      clearInterval(lockTimer);
+      lockTimer = null;
+    }
+    lockEl.classList.add("open");
+    setTimeout(() => {
+      lockEl.style.display = "none";
+    }, 950);
+    setTimeout(() => {
+      if (!unlocked) input.focus({ preventScroll: true });
+    }, 1000);
+  }
+
+  function tickLock() {
+    const left = lockTarget - Date.now();
+    if (left <= 0) {
+      hideLock();
+      return;
+    }
+    const total = Math.floor(left / 1000);
+    lockCell.d.textContent = toAr(Math.floor(total / 86400));
+    lockCell.h.textContent = toAr(Math.floor((total % 86400) / 3600), 2);
+    lockCell.m.textContent = toAr(Math.floor((total % 3600) / 60), 2);
+    lockCell.s.textContent = toAr(total % 60, 2);
+  }
+
+  if (lockEl) {
+    if (lockBypass || lockTarget - Date.now() <= 0) {
+      lockEl.classList.add("open");
+      lockEl.style.display = "none";
+    } else {
+      lockOn = true;
+      $("yl-year").textContent = String(SETTINGS.TARGET_DATE).slice(0, 4);
+      $("yl-title").textContent = SETTINGS.LOCK_TITLE;
+      $("yl-sub").textContent = SETTINGS.LOCK_SUB;
+      $("yl-note").textContent = SETTINGS.LOCK_NOTE;
+      tickLock();
+      lockTimer = setInterval(tickLock, 1000);
+    }
+  }
+
   function wrong() {
     gateMsg.textContent = "الكلمة مش مظبوطة… جرّب تاني";
     gateMsg.classList.add("show");
@@ -452,7 +518,7 @@ const SETTINGS = {
   }
 
   function unlock(silent) {
-    if (unlocked) return;
+    if (unlocked || lockOn) return;
     unlocked = true;
     gate.classList.add("open");
     scroll.classList.remove("locked");
@@ -465,6 +531,10 @@ const SETTINGS = {
   }
 
   input.addEventListener("input", () => {
+    if (lockOn) {
+      input.value = "";
+      return;
+    }
     const val = input.value.trim();
     if (val.length >= SETTINGS.PASSWORD.length) {
       if (val === SETTINGS.PASSWORD) {
@@ -476,13 +546,16 @@ const SETTINGS = {
   });
 
   input.addEventListener("keydown", (e) => {
+    if (lockOn) return;
     if (e.key === "Enter") {
       if (input.value.trim() === SETTINGS.PASSWORD) unlock();
       else wrong();
     }
   });
 
-  setTimeout(() => input.focus({ preventScroll: true }), 500);
+  setTimeout(() => {
+    if (!lockOn) input.focus({ preventScroll: true });
+  }, 500);
 
   /* ---------- 5) كتابة الجواب حرف حرف ---------- */
   const letterEl = $("letter-text");
