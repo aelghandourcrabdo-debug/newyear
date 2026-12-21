@@ -676,7 +676,7 @@ body{
 .yearlock{
   position:fixed;
   inset:0;
-  z-index:90;
+  z-index:55; /* تحت التلج (60) وفوق شاشة الباسورد (30) */
   display:flex;
   align-items:center;
   justify-content:center;
